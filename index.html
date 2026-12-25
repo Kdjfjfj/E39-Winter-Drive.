@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#07111b">
+<meta name="mobile-web-app-capable" content="yes">
+<title>E39 — Winter Night Drive</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ice:#9de8ff;--line:rgba(157,232,255,.22);--muted:#91a9b9;--panel:rgba(8,18,29,.93)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{overscroll-behavior:none;-webkit-overflow-scrolling:touch;touch-action:none}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050b12;color:#eaf7ff;font-family:Manrope,system-ui}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
+.shade{position:fixed;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(2,8,15,.45),transparent 20%,transparent 70%,rgba(2,8,15,.75))}
+.top{position:fixed;top:calc(env(safe-area-inset-top)+10px);left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;z-index:20}
+.brand{font:800 17px 'Barlow Condensed';letter-spacing:2px}.brand span{color:var(--ice)}
+.pill{border:1px solid var(--line);background:rgba(4,13,22,.7);backdrop-filter:blur(10px);padding:6px 10px;border-radius:16px;font-size:10px;letter-spacing:1.2px;color:#b9d8e7}
+.hud{position:fixed;left:12px;top:68px;display:flex;gap:6px;pointer-events:none;z-index:20}
+.metric{background:rgba(4,13,22,.75);border:1px solid var(--line);border-radius:11px;padding:6px 10px;min-width:68px;backdrop-filter:blur(8px)}
+.metric small{display:block;color:#89a6b8;font-size:8px;letter-spacing:1.2px}
+.metric b{font:700 22px 'Barlow Condensed'}.metric em{font-style:normal;font-size:9px;color:var(--ice)}
+.controls{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);left:0;right:0;display:flex;justify-content:space-between;align-items:flex-end;padding:0 max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px));z-index:30;pointer-events:none}
+@media (max-width:520px){.btn{width:clamp(48px,13vw,64px);height:clamp(48px,13vw,64px);border-radius:14px}.btn.wide{width:clamp(68px,18vw,82px)}.pad{gap:6px}.controls{bottom:calc(env(safe-area-inset-bottom,0px) + 10px);padding-left:10px;padding-right:10px}.hud{top:calc(env(safe-area-inset-top,0px) + 58px)}}
+@media (max-height:430px) and (orientation:landscape){.btn{width:48px;height:48px}.btn.wide{width:68px}.controls{bottom:6px}.hud{top:44px}.metric{padding:4px 7px}.metric b{font-size:18px}}
+.pad{display:flex;gap:9px;pointer-events:auto}
+.btn{width:72px;height:72px;border-radius:16px;border:1px solid var(--line);background:rgba(6,16,26,.85);color:#dff6ff;font:700 12px 'Barlow Condensed';letter-spacing:1px;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);touch-action:manipulation;cursor:pointer;transition:transform .08s,background .12s}
+.btn:active,.btn.pressed{transform:scale(.93);background:rgba(30,80,110,.9)}
+.btn.wide{width:90px}.btn.red{border-color:rgba(255,80,80,.45);color:#ffb4b4}
+.btn.small{width:54px;height:54px;font-size:11px;border-radius:13px}
+.cam-btn{position:fixed;top:calc(env(safe-area-inset-top)+66px);right:12px;z-index:25;pointer-events:auto}
+#menu,#settings,#toast{position:fixed;inset:0;display:grid;place-items:center;z-index:50;background:rgba(2,8,15,.8);backdrop-filter:blur(12px)}
+#menu.hidden,#settings.hidden,#toast.hidden{display:none}
+.card{width:min(350px,92vw);background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px 18px;text-align:center}
+.card h1{margin:0 0 4px;font:800 26px 'Barlow Condensed';letter-spacing:1px}
+.card p{margin:0 0 14px;color:var(--muted);font-size:12px;line-height:1.4}
+.card select,.card button,.card input[type=range]{width:100%;margin:5px 0;padding:11px;border-radius:12px;border:1px solid var(--line);background:rgba(10,22,34,.9);color:#eaf7ff;font:600 13px Manrope;cursor:pointer}
+.card button.primary{background:linear-gradient(135deg,#1a6a8a,#0d3d55);border:none}
+.card button:active{transform:scale(.97)}
+.row{display:flex;gap:7px}.row>*{flex:1}
+.toast-msg{background:rgba(8,20,32,.95);border:1px solid var(--line);padding:12px 18px;border-radius:14px;font:600 14px Manrope}
+.section{margin:10px 0;padding:10px;border-radius:12px;background:rgba(0,0,0,.22);border:1px solid var(--line);text-align:left}
+.section label{font-size:10px;color:var(--muted);letter-spacing:1px;display:block;margin-bottom:6px}
+.stations{display:flex;gap:5px;flex-wrap:wrap}
+.station{flex:1;min-width:60px;padding:7px 4px;border-radius:9px;border:1px solid var(--line);background:rgba(15,30,45,.8);color:#cde;font-size:10px;text-align:center;cursor:pointer}
+.station.active{background:rgba(40,110,150,.75);border-color:var(--ice);color:#fff}
+.vol{display:flex;align-items:center;gap:8px;margin-top:6px}
+.vol span{font-size:11px;min-width:28px}
+
+body { position: fixed; width: 100%; height: 100%; }
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+</head>
+<body>
+<div id="game"></div>
+<div class="shade"></div>
+<div class="top"><div class="brand">E39 <span>WINTER</span></div><div class="pill" id="mode-pill">NIGHT DRIVE</div></div>
+<div class="hud">
+  <div class="metric"><small>SPEED</small><b id="speed">000</b><em>km/h</em></div>
+  <div class="metric"><small>GEAR</small><b id="gear">N</b></div>
+  <div class="metric"><small>DIST</small><b id="distance">0.0</b><em>km</em></div>
+</div>
+<button class="btn small cam-btn" id="viewBtn">3RD</button>
+<div id="look-hint" style="position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 128px);z-index:24;pointer-events:none;color:#b9d8e7;background:rgba(4,13,22,.55);border:1px solid rgba(157,232,255,.18);border-radius:10px;padding:6px 9px;font:10px Manrope;letter-spacing:.3px">Проведи пальцем по экрану — обзор</div>
+<div class="controls">
+  <div class="pad"><button class="btn" id="left">‹</button><button class="btn" id="right">›</button></div>
+  <div class="pad"><button class="btn red" id="hand">HB</button><button class="btn" id="brake">BRAKE</button><button class="btn wide" id="gas">THROTTLE</button></div>
+</div>
+
+<div id="menu">
+  <div class="card">
+    <h1>E39 WINTER</h1>
+    <p>Ночной зимний драйв на BMW E39<br>Задний привод • Снег • Атмосфера</p>
+    <select id="mode"><option value="free">Свободная езда</option><option value="sprint">Спринт 10 км</option><option value="time">Тайм-атак 3 мин</option></select>
+    <select id="assist"><option value="on">Ассист: ВКЛ</option><option value="off">Ассист: ВЫКЛ</option></select>
+    <div class="row"><button id="settingsBtn">Настройки</button><button class="primary" id="start">ПОЕХАЛИ →</button></div>
+  </div>
+</div>
+
+<div id="settings" class="hidden">
+  <div class="card">
+    <h1>Настройки</h1>
+    <div class="section">
+      <label>МАГНИТОЛА</label>
+      <div class="stations">
+        <div class="station active" data-s="0">OFF</div>
+        <div class="station" data-s="1">FM1</div>
+        <div class="station" data-s="2">FM2</div>
+        <div class="station" data-s="3">AM</div>
+      </div>
+    </div>
+    <div class="section">
+      <label>ЗВУК</label>
+      <div class="vol"><span>Двиг</span><input type="range" id="volEngine" min="0" max="100" value="60"><span id="volE">60</span></div>
+      <div class="vol"><span>Радио</span><input type="range" id="volRadio" min="0" max="100" value="40"><span id="volR">40</span></div>
+      <div class="vol"><span>Снег</span><input type="range" id="volSnow" min="0" max="100" value="25"><span id="volS">25</span></div>
+    </div>
+    <select id="camPref"><option value="cockpit">Камера: Кокпит</option><option value="chase">Камера: Сзади</option></select>
+    <button id="closeSettings">Закрыть</button>
+  </div>
+</div>
+<div id="toast" class="hidden"><div class="toast-msg" id="toastMsg"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FBXLoader.js"></script>
+<script>
+/* ===== CONTROLS ===== */
+const keys={}, down=new Set();
+const btns={gas:document.getElementById('gas'),brake:document.getElementById('brake'),left:document.getElementById('left'),right:document.getElementById('right'),hand:document.getElementById('hand')};
+function bindBtn(el,name){
+  const s=e=>{e.preventDefault();e.stopPropagation();down.add(name);el.classList.add('pressed')};
+  const e=e=>{e.preventDefault();e.stopPropagation();down.delete(name);el.classList.remove('pressed')};
+  el.addEventListener('pointerdown',ev=>{try{el.setPointerCapture(ev.pointerId)}catch(_){}s(ev)});
+  el.addEventListener('pointerup',e);el.addEventListener('pointercancel',e);el.addEventListener('lostpointercapture',e);
+}
+Object.entries(btns).forEach(([k,el])=>bindBtn(el,k));
+addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()});
+addEventListener('keyup',e=>keys[e.code]=false);
+
+/* ===== UI ===== */
+let running=false,mode='free',camMode='chase',radioStation=0;
+// Touch-look: exterior orbit is unlimited; cockpit look is limited to 180 degrees total.
+let chaseYaw=0, chasePitch=0.22, chaseDistance=8.2, cockpitLookYaw=0, cockpitLookPitch=0;
+let lookPointer=null, lookLastX=0, lookLastY=0, lookMoved=false;
+
+let volEngine=0.6,volRadio=0.4,volSnow=0.25;
+let audioCtx=null,engineOsc=null,engineOsc2=null,engineFilter=null,engineGain=null;
+let windGain=null,radioGain=null,radioFilter=null,radioNoise=null,radioOsc=null,radioToneGain=null;
+function initAudio(){
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return;
+  if(!audioCtx){
+    audioCtx=new AC();
+    const master=audioCtx.createGain();master.gain.value=0.8;master.connect(audioCtx.destination);
+    engineOsc=audioCtx.createOscillator();engineOsc.type='sawtooth';
+    engineOsc2=audioCtx.createOscillator();engineOsc2.type='triangle';
+    engineFilter=audioCtx.createBiquadFilter();engineFilter.type='lowpass';engineFilter.frequency.value=420;
+    engineGain=audioCtx.createGain();engineGain.gain.value=0;
+    engineOsc.connect(engineFilter);engineOsc2.connect(engineFilter);engineFilter.connect(engineGain);engineGain.connect(master);
+    engineOsc.start();engineOsc2.start();
+    // Continuous wind/road noise, shaped to sound like airflow and tyres on packed snow.
+    const nbuf=audioCtx.createBuffer(1,audioCtx.sampleRate*2,audioCtx.sampleRate);
+    const nd=nbuf.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=(Math.random()*2-1)*0.45;
+    const wind=audioCtx.createBufferSource();wind.buffer=nbuf;wind.loop=true;
+    const windFilter=audioCtx.createBiquadFilter();windFilter.type='lowpass';windFilter.frequency.value=520;
+    windGain=audioCtx.createGain();windGain.gain.value=0;
+    wind.connect(windFilter);windFilter.connect(windGain);windGain.connect(master);wind.start();
+    // Procedural radio: soft carrier, static and original synthesized station tones (no external tracks).
+    radioNoise=audioCtx.createBufferSource();radioNoise.buffer=nbuf;radioNoise.loop=true;
+    radioFilter=audioCtx.createBiquadFilter();radioFilter.type='bandpass';radioFilter.frequency.value=1150;radioFilter.Q.value=0.8;
+    radioGain=audioCtx.createGain();radioGain.gain.value=0;
+    radioNoise.connect(radioFilter);radioFilter.connect(radioGain);radioGain.connect(master);radioNoise.start();
+    radioOsc=audioCtx.createOscillator();radioOsc.type='sine';radioOsc.frequency.value=220;
+    radioToneGain=audioCtx.createGain();radioToneGain.gain.value=0;radioOsc.connect(radioToneGain);radioToneGain.connect(master);radioOsc.start();
+  }
+  if(audioCtx.state==='suspended')audioCtx.resume();
+  updateAudio(0);
+}
+function updateAudio(dt){
+  if(!audioCtx)return;
+  const t=audioCtx.currentTime;
+  const rpm= Math.max(850,850+speed*78+(down.has('gas')?500:0));
+  const base= rpm/60;
+  engineOsc.frequency.setTargetAtTime(base*2.15,t,0.08);
+  engineOsc2.frequency.setTargetAtTime(base*1.08,t,0.1);
+  engineFilter.frequency.setTargetAtTime(260+Math.min(1500,speed*9),t,0.12);
+  engineGain.gain.setTargetAtTime(running?volEngine*(0.035+Math.min(0.17,speed/900)):0,t,0.12);
+  windGain.gain.setTargetAtTime(running?volSnow*(0.015+speed/420):0,t,0.2);
+  radioGain.gain.setTargetAtTime(running&&radioStation?volRadio*(radioStation===3?0.035:0.018):0,t,0.2);
+  radioFilter.frequency.setTargetAtTime(radioStation===3?650:radioStation===2?1500:1100,t,0.3);
+  if(radioOsc)radioOsc.frequency.setTargetAtTime(radioStation===1?261.63:radioStation===2?329.63:196,t,0.2);
+  if(radioToneGain)radioToneGain.gain.setTargetAtTime(running&&radioStation?0.012:0,t,0.2);
+}
+
+document.getElementById('start').onclick=()=>{
+  mode=document.getElementById('mode').value;
+  document.getElementById('menu').classList.add('hidden');
+  running=true;
+  resetRun();
+  // iOS Safari and Android Chrome require audio to be unlocked by a user gesture.
+  try{initAudio()}catch(e){console.warn('Audio unavailable',e)}
+};
+document.getElementById('settingsBtn').onclick=()=>document.getElementById('settings').classList.remove('hidden');
+document.getElementById('closeSettings').onclick=()=>document.getElementById('settings').classList.add('hidden');
+function setCameraMode(modeName){camMode=modeName;document.getElementById('camPref').value=camMode;document.getElementById('viewBtn').textContent=camMode==='cockpit'?'1ST':'3RD';document.getElementById('look-hint').textContent=camMode==='cockpit'?'КАБИНА: обзор пальцем ±90°':'СНАРУЖИ: вращай BMW на 360°';}
+document.getElementById('viewBtn').onclick=()=>setCameraMode(camMode==='cockpit'?'chase':'cockpit');
+document.getElementById('camPref').onchange=e=>setCameraMode(e.target.value);
+document.querySelectorAll('.station').forEach(s=>s.onclick=()=>{document.querySelectorAll('.station').forEach(x=>x.classList.remove('active'));s.classList.add('active');radioStation=+s.dataset.s;updateAudio(0);toast('RADIO: '+(radioStation?('ST '+radioStation):'OFF'))});
+['volEngine','volRadio','volSnow'].forEach(id=>{
+  const el=document.getElementById(id);
+  el.oninput=()=>{const v=el.value/100;if(id==='volEngine'){volEngine=v;document.getElementById('volE').textContent=el.value;updateAudio(0)}else if(id==='volRadio'){volRadio=v;document.getElementById('volR').textContent=el.value;updateAudio(0)}else{volSnow=v;document.getElementById('volS').textContent=el.value;updateAudio(0)}};
+});
+function toast(t){document.getElementById('toastMsg').textContent=t;document.getElementById('toast').classList.remove('hidden');setTimeout(()=>document.getElementById('toast').classList.add('hidden'),1300)}
+
+/* ===== SCENE ===== */
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x050b14);scene.fog=new THREE.FogExp2(0x07111b,0.011);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,0.1,500);
+const isAndroid = /Android/i.test(navigator.userAgent);
+const isLowEnd = isAndroid || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+const renderer = new THREE.WebGLRenderer({
+  antialias: !isLowEnd,
+  powerPreference: isLowEnd ? 'low-power' : 'high-performance',
+  alpha: false
+});
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, isLowEnd ? 1.5 : 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+document.getElementById('game').appendChild(renderer.domElement);
+// Drag anywhere in the 3D view to look around. The on-screen driving buttons keep their own pointer events.
+renderer.domElement.addEventListener('pointerdown',e=>{lookPointer=e.pointerId;lookLastX=e.clientX;lookLastY=e.clientY;lookMoved=false;try{renderer.domElement.setPointerCapture(e.pointerId)}catch(_){}});
+renderer.domElement.addEventListener('pointermove',e=>{
+  if(lookPointer!==e.pointerId)return;
+  const dx=e.clientX-lookLastX,dy=e.clientY-lookLastY;lookLastX=e.clientX;lookLastY=e.clientY;
+  if(Math.abs(dx)+Math.abs(dy)>1)lookMoved=true;
+  if(camMode==='chase'){chaseYaw-=dx*0.008;chasePitch=Math.max(0.06,Math.min(0.62,chasePitch+dy*0.006));}
+  else{cockpitLookYaw=Math.max(-Math.PI/2,Math.min(Math.PI/2,cockpitLookYaw-dx*0.007));cockpitLookPitch=Math.max(-0.25,Math.min(0.25,cockpitLookPitch+dy*0.005));}
+});
+function endLook(e){if(lookPointer===e.pointerId)lookPointer=null;}
+renderer.domElement.addEventListener('pointerup',endLook);renderer.domElement.addEventListener('pointercancel',endLook);renderer.domElement.addEventListener('lostpointercapture',endLook);
+
+scene.add(new THREE.AmbientLight(0x334455,0.4));
+const moon=new THREE.DirectionalLight(0x88aacc,0.5);moon.position.set(-25,35,-15);scene.add(moon);
+const headL=new THREE.SpotLight(0xfff0d0,1.8,100,0.42,0.35);headL.position.set(-0.65,0.85,-2.1);headL.target.position.set(-0.65,0.3,-30);scene.add(headL);scene.add(headL.target);
+const headR=headL.clone();headR.position.x=0.65;headR.target.position.x=0.65;scene.add(headR);scene.add(headR.target);
+
+/* Road + guardrails */
+const road=new THREE.Mesh(new THREE.PlaneGeometry(11.5,500),new THREE.MeshStandardMaterial({color:0x1a1f26,roughness:0.9}));
+road.rotation.x=-Math.PI/2;road.position.z=-220;scene.add(road);
+const lineMat=new THREE.MeshBasicMaterial({color:0x3a4a5a});
+for(let i=0;i<42;i++){const ln=new THREE.Mesh(new THREE.PlaneGeometry(0.16,3),lineMat);ln.rotation.x=-Math.PI/2;ln.position.set(0,0.02,-i*12-4);ln.userData.scroll=true;scene.add(ln)}
+[-5.4,5.4].forEach(x=>{const s=new THREE.Mesh(new THREE.PlaneGeometry(0.1,480),new THREE.MeshBasicMaterial({color:0x2a3540}));s.rotation.x=-Math.PI/2;s.position.set(x,0.015,-220);scene.add(s)});
+
+/* Guardrails (отбойники) */
+function makeRail(x,side){
+  for(let i=0;i<55;i++){
+    const post=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.7,0.08),new THREE.MeshStandardMaterial({color:0x555555}));
+    post.position.set(x,0.35,-i*9-5);post.userData.scroll=true;scene.add(post);
+    const rail=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.12,8.2),new THREE.MeshStandardMaterial({color:0x888888,metalness:0.6,roughness:0.4}));
+    rail.position.set(x+(side*0.05),0.55,-i*9-5);rail.userData.scroll=true;scene.add(rail);
+  }
+}
+makeRail(-6.1,-1);makeRail(6.1,1);
+
+/* Snow */
+const N = isLowEnd ? 450 : 850;const snowGeo=new THREE.BufferGeometry();const pos=new Float32Array(N*3);
+for(let i=0;i<N;i++){pos[i*3]=(Math.random()-0.5)*30;pos[i*3+1]=Math.random()*28;pos[i*3+2]=-Math.random()*180}
+snowGeo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+scene.add(new THREE.Points(snowGeo,new THREE.PointsMaterial({color:0xd8f0ff,size:0.1,transparent:true,opacity:0.7})));
+
+/* Trees */
+function tree(x,z){const g=new THREE.Group();const t=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.16,1.3,5),new THREE.MeshStandardMaterial({color:0x2a1f14}));t.position.y=0.65;const c=new THREE.Mesh(new THREE.ConeGeometry(1,2.2,6),new THREE.MeshStandardMaterial({color:0x0c1c15}));c.position.y=2.1;g.add(t,c);g.position.set(x,0,z);g.userData.scroll=true;scene.add(g)}
+for(let i=0;i<36;i++){tree(-9-Math.random()*5,-i*13-8);tree(9+Math.random()*5,-i*13-5)}
+
+/* ===== PLAYER CAR - closer to E39 ===== */
+const car=new THREE.Group();scene.add(car);
+const fallbackCar=new THREE.Group();car.add(fallbackCar);
+const bodyMat=new THREE.MeshStandardMaterial({color:0x1a1a1c,metalness:0.55,roughness:0.35});
+
+/* main body longer proportions */
+const body=new THREE.Mesh(new THREE.BoxGeometry(1.82,0.48,4.55),bodyMat);body.position.y=0.52;fallbackCar.add(body);
+/* cabin */
+const cab=new THREE.Mesh(new THREE.BoxGeometry(1.65,0.52,2.05),bodyMat);cab.position.set(0,1.0,-0.1);fallbackCar.add(cab);
+/* hood longer & slightly angled */
+const hood=new THREE.Mesh(new THREE.BoxGeometry(1.78,0.1,1.45),bodyMat);hood.position.set(0,0.74,-1.65);hood.rotation.x=0.1;fallbackCar.add(hood);
+/* trunk */
+const trunk=new THREE.Mesh(new THREE.BoxGeometry(1.72,0.32,0.95),bodyMat);trunk.position.set(0,0.82,1.75);fallbackCar.add(trunk);
+/* kidney grille approximation */
+const grille=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.28,0.06),new THREE.MeshStandardMaterial({color:0x111111}));grille.position.set(0,0.55,-2.28);fallbackCar.add(grille);
+const kidneyL=new THREE.Mesh(new THREE.BoxGeometry(0.28,0.22,0.04),new THREE.MeshStandardMaterial({color:0x222}));kidneyL.position.set(-0.2,0.55,-2.31);fallbackCar.add(kidneyL);
+const kidneyR=kidneyL.clone();kidneyR.position.x=0.2;fallbackCar.add(kidneyR);
+/* headlights classic E39 */
+const hlMat=new THREE.MeshBasicMaterial({color:0xfff8e8});
+[-0.62,0.62].forEach(x=>{const h=new THREE.Mesh(new THREE.BoxGeometry(0.38,0.16,0.08),hlMat);h.position.set(x,0.52,-2.26);fallbackCar.add(h)});
+/* side mirrors */
+[-0.95,0.95].forEach(x=>{const m=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.08,0.18),bodyMat);m.position.set(x,1.05,-0.6);fallbackCar.add(m)});
+/* wheels */
+const wGeo=new THREE.CylinderGeometry(0.36,0.36,0.26,14);const wMat=new THREE.MeshStandardMaterial({color:0x111,roughness:0.75});
+const wheels=[];[[-0.92,0.36,-1.4],[0.92,0.36,-1.4],[-0.92,0.36,1.4],[0.92,0.36,1.4]].forEach(p=>{const w=new THREE.Mesh(wGeo,wMat);w.rotation.z=Math.PI/2;w.position.set(...p);fallbackCar.add(w);wheels.push(w)});
+
+
+// ===== E39 DETAIL PACK: alloy wheels, trim, lamps and exterior fittings =====
+// Lightweight procedural geometry adds visible detail without shipping oversized filler files.
+const e39Detail=new THREE.Group();car.add(e39Detail);
+const chromeMat=new THREE.MeshStandardMaterial({color:0x9ca8ae,metalness:0.88,roughness:0.24});
+const darkChrome=new THREE.MeshStandardMaterial({color:0x252b30,metalness:0.78,roughness:0.32});
+const rubberMat=new THREE.MeshStandardMaterial({color:0x090b0d,roughness:0.94});
+const glassMat=new THREE.MeshPhysicalMaterial({color:0x182b38,metalness:0.18,roughness:0.16,transparent:true,opacity:0.48,clearcoat:0.9});
+const lampMat=new THREE.MeshPhysicalMaterial({color:0xd9e8ed,metalness:0.35,roughness:0.12,clearcoat:1});
+const redLampMat=new THREE.MeshPhysicalMaterial({color:0x9f1018,emissive:0x3b0205,roughness:0.22,clearcoat:1});
+const amberMat=new THREE.MeshStandardMaterial({color:0xff9a22,emissive:0x4a1900});
+function detailMesh(geo,mat,pos,rot,parent=e39Detail){const m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(rot)m.rotation.set(...rot);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
+// Four detailed wheel assemblies: tire sidewalls, polished multi-spoke rims, brake rotors and calipers.
+const detailedWheels=[];
+for(const x of [-0.91,0.91])for(const z of [-1.42,1.42]){
+  const wg=new THREE.Group();const face=x<0?-1:1;wg.position.set(x,0.39,z);e39Detail.add(wg);detailedWheels.push(wg);
+  const tire=detailMesh(new THREE.CylinderGeometry(0.365,0.365,0.245,40,1,true),rubberMat,[0,0,0],[0,0,Math.PI/2],wg);
+  const sideA=detailMesh(new THREE.TorusGeometry(0.335,0.025,8,40),rubberMat,[-face*0.126,0,0],[0,Math.PI/2,0],wg);
+  const sideB=detailMesh(new THREE.TorusGeometry(0.335,0.025,8,40),rubberMat,[face*0.126,0,0],[0,Math.PI/2,0],wg);
+  const disc=detailMesh(new THREE.CylinderGeometry(0.265,0.265,0.018,32),new THREE.MeshStandardMaterial({color:0x697078,metalness:0.82,roughness:0.34}),[face*0.105,0,0],[0,0,Math.PI/2],wg);
+  const hub=detailMesh(new THREE.CylinderGeometry(0.235,0.235,0.045,32),darkChrome,[face*0.135,0,0],[0,0,Math.PI/2],wg);
+  const ring=detailMesh(new THREE.TorusGeometry(0.265,0.018,8,40),chromeMat,[face*0.16,0,0],[0,Math.PI/2,0],wg);
+  detailMesh(new THREE.CylinderGeometry(0.07,0.07,0.052,24),darkChrome,[face*0.17,0,0],[0,0,Math.PI/2],wg);
+  // Ten slim spokes radiate from the hub across the wheel face.
+  for(let i=0;i<10;i++){
+    const a=i*Math.PI/5;
+    const sp=detailMesh(new THREE.BoxGeometry(0.026,0.205,0.035),chromeMat,[face*0.174,Math.cos(a)*0.125,Math.sin(a)*0.125],[a,0,0],wg);
+  }
+  // Brake caliper and small drilled-rotor marks.
+  detailMesh(new THREE.BoxGeometry(0.075,0.16,0.095),new THREE.MeshStandardMaterial({color:0x8c1d16,metalness:0.35,roughness:0.55}),[face*0.08,0.16,-0.17],null,wg);
+  for(let j=0;j<12;j++){const a=j*Math.PI/6;detailMesh(new THREE.SphereGeometry(0.008,6,6),darkChrome,[face*0.119,Math.cos(a)*0.22,Math.sin(a)*0.22],null,wg)}
+  // Raised tread blocks on both outer shoulders.
+  for(let j=0;j<32;j++){const a=j*Math.PI/16;for(const side of [-1,1])detailMesh(new THREE.BoxGeometry(0.035,0.055,0.024),rubberMat,[side*0.112,Math.cos(a)*0.356,Math.sin(a)*0.356],[a,0,0],wg)}
+}
+// Classic E39 twin-kidney grille with vertical slats and chrome surround.
+for(const x of [-0.205,0.205]){
+  detailMesh(new THREE.BoxGeometry(0.34,0.28,0.045),darkChrome,[x,0.69,-2.31]);
+  detailMesh(new THREE.BoxGeometry(0.31,0.25,0.018),rubberMat,[x,0.69,-2.34]);
+  for(let i=0;i<7;i++)detailMesh(new THREE.BoxGeometry(0.018,0.22,0.02),chromeMat,[x-0.125+i*0.041,0.69,-2.355]);
+  detailMesh(new THREE.BoxGeometry(0.36,0.025,0.035),chromeMat,[x,0.835,-2.335]);
+  detailMesh(new THREE.BoxGeometry(0.36,0.025,0.035),chromeMat,[x,0.545,-2.335]);
+}
+// Glass headlamp lenses, inner projector rings and amber indicators.
+for(const x of [-0.62,0.62]){
+  detailMesh(new THREE.BoxGeometry(0.48,0.19,0.035),lampMat,[x,0.72,-2.30]);
+  for(const dx of [-0.115,0.115]){
+    detailMesh(new THREE.TorusGeometry(0.066,0.012,8,20),chromeMat,[x+dx,0.72,-2.326],[0,0,0]);
+    detailMesh(new THREE.SphereGeometry(0.048,16,12),new THREE.MeshBasicMaterial({color:0xfff1cf}),[x+dx,0.72,-2.333]);
+  }
+  detailMesh(new THREE.BoxGeometry(0.075,0.13,0.025),amberMat,[x+(x>0?0.21:-0.21),0.72,-2.325]);
+  detailMesh(new THREE.BoxGeometry(0.42,0.035,0.025),darkChrome,[x,0.59,-2.315]);
+}
+// Side chrome beltline, door handles, side repeaters and mirror housings.
+for(const side of [-1,1]){
+  detailMesh(new THREE.BoxGeometry(0.025,0.025,3.35),chromeMat,[side*0.965,0.79,0.02]);
+  for(const z of [-0.72,0.35,1.25]){
+    detailMesh(new THREE.BoxGeometry(0.025,0.055,0.17),darkChrome,[side*0.98,0.91,z]);
+    detailMesh(new THREE.BoxGeometry(0.028,0.012,0.11),chromeMat,[side*0.999,0.93,z]);
+  }
+  detailMesh(new THREE.BoxGeometry(0.18,0.105,0.23),bodyMat,[side*1.01,1.06,-0.86]);
+  detailMesh(new THREE.BoxGeometry(0.17,0.065,0.20),chromeMat,[side*1.02,1.095,-0.86]);
+  detailMesh(new THREE.BoxGeometry(0.035,0.07,0.19),amberMat,[side*0.986,0.76,-1.02]);
+}
+// Rear light clusters, boot lip, twin exhaust outlets and number-plate recess.
+for(const x of [-0.67,0.67]){
+  detailMesh(new THREE.BoxGeometry(0.42,0.2,0.055),redLampMat,[x,0.72,2.29]);
+  detailMesh(new THREE.BoxGeometry(0.12,0.17,0.018),amberMat,[x+(x>0?-0.12:0.12),0.72,2.325]);
+  detailMesh(new THREE.BoxGeometry(0.07,0.12,0.02),new THREE.MeshBasicMaterial({color:0xffe6d0}),[x+(x>0?0.14:-0.14),0.72,2.325]);
+}
+detailMesh(new THREE.BoxGeometry(1.45,0.035,0.12),darkChrome,[0,1.02,2.23]);
+detailMesh(new THREE.BoxGeometry(0.62,0.16,0.025),new THREE.MeshStandardMaterial({color:0xc9d1d5,metalness:0.45}),[0,0.65,2.33]);
+for(const x of [-0.58,0.58])detailMesh(new THREE.CylinderGeometry(0.065,0.07,0.13,20),chromeMat,[x,0.34,2.32],[Math.PI/2,0,0]);
+// Subtle glass roof/windscreen highlights and BMW-style roundel accents.
+detailMesh(new THREE.BoxGeometry(1.34,0.018,0.035),chromeMat,[0,1.48,-0.68]);
+detailMesh(new THREE.CylinderGeometry(0.085,0.085,0.018,32),chromeMat,[0,1.06,-2.365],[Math.PI/2,0,0]);
+detailMesh(new THREE.CylinderGeometry(0.063,0.063,0.02,32),new THREE.MeshBasicMaterial({color:0x1266a4}),[0,1.06,-2.378],[Math.PI/2,0,0]);
+
+/* ===== COCKPIT from photo ===== */
+const cockpit=new THREE.Group();car.add(cockpit);
+const wheelG=new THREE.Group();wheelG.position.set(0,1.12,0.48);cockpit.add(wheelG);
+const rim=new THREE.Mesh(new THREE.TorusGeometry(0.31,0.032,8,32),new THREE.MeshStandardMaterial({color:0x0e0e0e,roughness:0.35}));rim.rotation.x=Math.PI/2;wheelG.add(rim);
+const spokeM=new THREE.MeshStandardMaterial({color:0x181818});
+[0,2.09,-2.09].forEach(a=>{const sp=new THREE.Mesh(new THREE.BoxGeometry(0.035,0.26,0.018),spokeM);sp.position.y=0.13;sp.rotation.z=a;wheelG.add(sp)});
+const center=new THREE.Mesh(new THREE.CylinderGeometry(0.065,0.065,0.025,12),new THREE.MeshStandardMaterial({color:0x1a1a1a}));center.rotation.x=Math.PI/2;wheelG.add(center);
+const logo=new THREE.Mesh(new THREE.CircleGeometry(0.04,12),new THREE.MeshBasicMaterial({color:0x0066b3}));logo.position.z=0.016;wheelG.add(logo);
+
+const dash=new THREE.Mesh(new THREE.BoxGeometry(1.5,0.26,0.5),new THREE.MeshStandardMaterial({color:0x18181a,roughness:0.55}));dash.position.set(0,1.02,0.12);cockpit.add(dash);
+/* red cluster glow */
+const cluster=new THREE.Mesh(new THREE.BoxGeometry(0.52,0.16,0.07),new THREE.MeshBasicMaterial({color:0x2a0808}));cluster.position.set(0,1.18,-0.08);cockpit.add(cluster);
+const glow=new THREE.Mesh(new THREE.PlaneGeometry(0.48,0.13),new THREE.MeshBasicMaterial({color:0xff2a00,transparent:true,opacity:0.4}));glow.position.set(0,1.18,-0.12);cockpit.add(glow);
+
+/* wood console */
+const wood=new THREE.MeshStandardMaterial({color:0x4a2c18,roughness:0.65});
+const cons=new THREE.Mesh(new THREE.BoxGeometry(0.36,0.32,0.85),wood);cons.position.set(0.12,0.82,0.5);cockpit.add(cons);
+const lever=new THREE.Mesh(new THREE.CylinderGeometry(0.022,0.028,0.2,6),new THREE.MeshStandardMaterial({color:0x2a1a10}));lever.position.set(0.12,1.02,0.65);cockpit.add(lever);
+const knob=new THREE.Mesh(new THREE.SphereGeometry(0.038,6,6),new THREE.MeshStandardMaterial({color:0x3a2a1a}));knob.position.set(0.12,1.14,0.65);cockpit.add(knob);
+
+const seatM=new THREE.MeshStandardMaterial({color:0x121212,roughness:0.8});
+const seat=new THREE.Mesh(new THREE.BoxGeometry(0.52,0.14,0.55),seatM);seat.position.set(-0.32,0.52,1.1);cockpit.add(seat);
+const back=new THREE.Mesh(new THREE.BoxGeometry(0.52,0.5,0.1),seatM);back.position.set(-0.32,0.85,1.35);cockpit.add(back);
+const door=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.65,1.7),new THREE.MeshStandardMaterial({color:0x1a1a1c}));door.position.set(-0.92,0.9,0.35);cockpit.add(door);
+// Additional E39-style cabin details: passenger seat, door cards, center stack,
+// vents, instrument binnacle, windshield pillars and rear-view mirror.
+const passengerSeat=new THREE.Group();
+const pSeatBase=new THREE.Mesh(new THREE.BoxGeometry(0.52,0.14,0.55),seatM);pSeatBase.position.set(0.34,0.52,1.1);passengerSeat.add(pSeatBase);
+const pSeatBack=new THREE.Mesh(new THREE.BoxGeometry(0.52,0.5,0.1),seatM);pSeatBack.position.set(0.34,0.85,1.35);passengerSeat.add(pSeatBack);cockpit.add(passengerSeat);
+const doorR=door.clone();doorR.position.x=0.92;cockpit.add(doorR);
+const dashTop=new THREE.Mesh(new THREE.BoxGeometry(1.62,0.10,0.42),new THREE.MeshStandardMaterial({color:0x202124,roughness:0.72}));dashTop.position.set(0,1.17,-0.18);cockpit.add(dashTop);
+const binnacle=new THREE.Mesh(new THREE.BoxGeometry(0.62,0.22,0.18),new THREE.MeshStandardMaterial({color:0x090b0d,roughness:0.5}));binnacle.position.set(-0.34,1.27,-0.25);cockpit.add(binnacle);
+const screenMat=new THREE.MeshBasicMaterial({color:0x9b2d16});
+const gaugeGlow=new THREE.Mesh(new THREE.PlaneGeometry(0.48,0.11),new THREE.MeshBasicMaterial({color:0xff4b20,transparent:true,opacity:0.48}));gaugeGlow.position.set(-0.34,1.27,-0.155);cockpit.add(gaugeGlow);
+const centerStack=new THREE.Mesh(new THREE.BoxGeometry(0.42,0.48,0.18),new THREE.MeshStandardMaterial({color:0x111315,roughness:0.6}));centerStack.position.set(0.25,1.0,-0.05);cockpit.add(centerStack);
+const radioScreen=new THREE.Mesh(new THREE.BoxGeometry(0.28,0.10,0.025),new THREE.MeshBasicMaterial({color:0x173b46}));radioScreen.position.set(0.25,1.12,-0.145);cockpit.add(radioScreen);
+for(let i=0;i<3;i++){const vent=new THREE.Mesh(new THREE.BoxGeometry(0.11,0.025,0.025),new THREE.MeshStandardMaterial({color:0x64717a,metalness:0.55}));vent.position.set(-0.22+i*0.22,1.12,-0.145);cockpit.add(vent)}
+const glove=new THREE.Mesh(new THREE.BoxGeometry(0.52,0.19,0.12),new THREE.MeshStandardMaterial({color:0x17191b,roughness:0.7}));glove.position.set(0.58,0.94,-0.03);cockpit.add(glove);
+const pillarMat=new THREE.MeshStandardMaterial({color:0x17191c,roughness:0.9});
+[-0.78,0.78].forEach(x=>{const pillar=new THREE.Mesh(new THREE.BoxGeometry(0.075,0.72,0.09),pillarMat);pillar.position.set(x,1.28,-0.78);pillar.rotation.x=-0.16;cockpit.add(pillar)});
+const mirror=new THREE.Mesh(new THREE.BoxGeometry(0.32,0.055,0.08),new THREE.MeshStandardMaterial({color:0x080a0c,metalness:0.25}));mirror.position.set(0,1.58,-0.63);cockpit.add(mirror);
+
+// Fine cabin detailing: stitched seat seams, seat bolsters, speaker grilles, buttons and pedals.
+const stitchMat=new THREE.MeshBasicMaterial({color:0x6d7478});
+for(const sx of [-0.32,0.34]){
+  for(const z of [1.08,1.36]){
+    const seam=detailMesh(new THREE.BoxGeometry(0.012,0.42,0.012),stitchMat,[sx-0.19,0.87,z],null,cockpit);
+    const seam2=detailMesh(new THREE.BoxGeometry(0.012,0.42,0.012),stitchMat,[sx+0.19,0.87,z],null,cockpit);
+  }
+  for(let i=0;i<5;i++)detailMesh(new THREE.BoxGeometry(0.055,0.012,0.012),stitchMat,[sx-0.16+i*0.08,0.6,1.1],null,cockpit);
+}
+// Center-console switchgear and climate-control dials.
+const buttonMat=new THREE.MeshStandardMaterial({color:0x33383c,metalness:0.3,roughness:0.55});
+for(let i=0;i<5;i++){
+  detailMesh(new THREE.BoxGeometry(0.045,0.035,0.018),buttonMat,[0.12+i*0.065,1.0,-0.151],null,cockpit);
+}
+for(let i=0;i<3;i++){
+  const dial=detailMesh(new THREE.CylinderGeometry(0.035,0.035,0.025,20),darkChrome,[0.13+i*0.12,0.88,-0.155],[Math.PI/2,0,0],cockpit);
+  detailMesh(new THREE.CircleGeometry(0.023,20),new THREE.MeshBasicMaterial({color:0x9c9b8c}),[0.13+i*0.12,0.88,-0.171],null,cockpit);
+}
+// Pedal box and textured floor mats.
+for(let i=0;i<3;i++){
+  const pedal=detailMesh(new THREE.BoxGeometry(0.10,0.16,0.025),darkChrome,[-0.38+i*0.13,0.57,-0.12],[0.18,0,0],cockpit);
+  for(let j=0;j<4;j++)detailMesh(new THREE.BoxGeometry(0.075,0.008,0.012),chromeMat,[-0.38+i*0.13,0.53+j*0.025,-0.14],null,cockpit);
+}
+// Door-card handles and speaker perforation rings.
+for(const side of [-1,1]){
+  detailMesh(new THREE.BoxGeometry(0.035,0.045,0.34),chromeMat,[side*0.89,0.91,0.56],null,cockpit);
+  detailMesh(new THREE.TorusGeometry(0.105,0.009,6,24),darkChrome,[side*0.89,0.62,0.86],[0,Math.PI/2,0],cockpit);
+  for(let j=0;j<7;j++)detailMesh(new THREE.SphereGeometry(0.008,5,5),chromeMat,[side*0.91,0.62+Math.sin(j*Math.PI/3)*0.06,0.86+Math.cos(j*Math.PI/3)*0.06],null,cockpit);
+}
+
+
+
+/* ===== REAL BMW E39 MODEL =====
+   Loaded from the supplied model archive, unpacked into assets/bmw-e39-m5.fbx.
+   The procedural car above remains as a fallback if the model cannot load. */
+let bmwModel=null;
+if(THREE.FBXLoader){
+  const loader=new THREE.FBXLoader();
+  loader.setResourcePath('assets/textures/');
+  loader.load('assets/bmw-e39-m5.fbx',object=>{
+    object.updateMatrixWorld(true);
+    const bounds=new THREE.Box3().setFromObject(object);
+    const size=bounds.getSize(new THREE.Vector3());
+    const center=bounds.getCenter(new THREE.Vector3());
+    // FBX files may be authored with the car's long axis on X or Z.
+    // Rotate the longest horizontal axis to the game's forward (-Z) direction,
+    // then fit width and length independently to avoid a giant/deformed-looking car.
+    if(size.x>size.z){object.rotation.y=Math.PI/2;object.updateMatrixWorld(true);bounds.setFromObject(object);}
+    const orientedSize=bounds.getSize(new THREE.Vector3());
+    const fitScale=Math.min(1.95/Math.max(orientedSize.x,0.001),4.65/Math.max(orientedSize.z,0.001));
+    object.scale.setScalar(fitScale);
+    object.updateMatrixWorld(true);
+    const fitted=new THREE.Box3().setFromObject(object);
+    const fittedCenter=fitted.getCenter(new THREE.Vector3());
+    object.position.x-=fittedCenter.x;
+    object.position.y-=fitted.min.y;
+    object.position.z-=fittedCenter.z;
+    object.traverse(o=>{
+      if(o.isMesh){
+        o.castShadow=false;o.receiveShadow=true;
+        if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(m){m.side=THREE.DoubleSide;if(m.map){m.map.encoding=THREE.sRGBEncoding;m.map.needsUpdate=true;}m.needsUpdate=true;}})}
+      }
+    });
+    car.add(object);bmwModel=object;fallbackCar.visible=false;
+    // Keep the detailed in-game dashboard, steering wheel and seats available in cockpit view.
+    cockpit.visible=true;
+    console.info('BMW E39 model loaded',orientedSize);
+  },undefined,error=>console.warn('BMW model unavailable; using built-in fallback',error));
+}
+
+/* ===== TRAFFIC - different cars ===== */
+const traffic=[];
+function makeCar(type,x,z,dir){
+  const g=new THREE.Group();
+  let col,len,h,w;
+  if(type===0){col=0x2a3a4a;len=3.9;h=0.48;w=1.55} // VAZ 2107-ish
+  else if(type===1){col=0x4a3a2a;len=4.5;h=0.55;w=1.7} // GAZ
+  else if(type===2){col=0x3a4a3a;len=3.7;h=0.5;w=1.6} // Polo
+  else{col=0x2a2a3a;len=4.3;h=0.52;w=1.7} // Passat
+  const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,len),new THREE.MeshStandardMaterial({color:col,metalness:0.4,roughness:0.45}));
+  b.position.y=h/2+0.15;g.add(b);
+  const c=new THREE.Mesh(new THREE.BoxGeometry(w*0.9,h*0.7,len*0.45),new THREE.MeshStandardMaterial({color:col}));
+  c.position.set(0,h+0.25, -len*0.05);g.add(c);
+  // simple lights
+  const lm=new THREE.MeshBasicMaterial({color:dir===1?0xff2200:0xfff0d0});
+  [-0.5,0.5].forEach(xx=>{const l=new THREE.Mesh(new THREE.BoxGeometry(0.25,0.1,0.05),lm);l.position.set(xx,0.4,dir===1?len/2:-len/2);g.add(l)});
+  g.position.set(x,0,z);g.userData={dir,speed:35+Math.random()*45,type};
+  scene.add(g);traffic.push(g);
+}
+for(let i=0;i<10;i++){
+  const side=Math.random()>0.55?1:-1;
+  const type=i%4;
+  makeCar(type,side*(2.3+Math.random()*1.4),-50-i*42-Math.random()*25,side>0?1:-1);
+}
+
+/* ===== PHYSICS & LOOP ===== */
+let speed=0,steer=0,dist=0,elapsed=0,yaw=0,yawVel=0;
+function resetRun(){speed=0;steer=0;dist=0;elapsed=0;yaw=0;yawVel=0;chaseYaw=0;chasePitch=0.22;cockpitLookYaw=0;cockpitLookPitch=0;car.position.set(0,0,0);car.rotation.set(0,0,0);document.getElementById('mode-pill').textContent=mode.toUpperCase()}
+function endRun(){running=false;updateAudio(0);document.getElementById('menu').classList.remove('hidden');document.getElementById('start').textContent='ЕЩЁ ОДИН ЗАЕЗД →';toast('FINISH')}
+
+let last=performance.now();
+function animate(now){
+  requestAnimationFrame(animate);
+  const dt=Math.min((now-last)/1000,0.04);last=now;
+  if(running){
+    elapsed+=dt;
+    const gas=down.has('gas')||keys.ArrowUp||keys.KeyW;
+    const brake=down.has('brake')||keys.ArrowDown||keys.KeyS;
+    const left=down.has('left')||keys.ArrowLeft||keys.KeyA;
+    const right=down.has('right')||keys.ArrowRight||keys.KeyD;
+    const hand=down.has('hand')||keys.Space;
+    const assist=document.getElementById('assist').value==='on';
+    const maxSpd=assist?140:180;
+
+    // more realistic acceleration / braking
+    if(gas) speed+=dt*18*(1-speed/maxSpd*0.72);
+    speed-=brake?dt*44:dt*(hand?58:2.6);
+    speed=Math.max(0,Math.min(maxSpd,speed));
+
+    // better steering with inertia
+    const input=(right?1:0)-(left?1:0);
+    const steerForce=input*dt*3.1*(0.4+0.6*(1-Math.min(1,speed/100)));
+    yawVel+=steerForce;
+    yawVel*=Math.pow(hand?0.42:0.22,dt); // speed-sensitive steering damping
+    yaw+=yawVel*dt;
+    yaw=Math.max(-0.55,Math.min(0.55,yaw));
+
+    // lateral movement with slip
+    const slip=Math.min(1.2,speed/90)*0.4;
+    car.position.x+=Math.sin(yaw)*(1+slip)*speed*0.016*dt*60;
+    car.position.x=Math.max(-4.6,Math.min(4.6,car.position.x));
+    car.rotation.y=-yaw;
+    wheelG.rotation.z=-yaw*1.1;
+
+    wheels.forEach(w=>w.rotation.x-=speed*dt*0.075);
+    dist+=speed/3600*dt;
+    document.getElementById('speed').textContent=String(Math.round(speed)).padStart(3,'0');
+    document.getElementById('gear').textContent=speed<2?'N':speed<26?'1':speed<50?'2':speed<78?'3':speed<112?'4':'5';
+    document.getElementById('distance').textContent=dist.toFixed(1);
+    if(mode==='sprint'&&dist>=10)endRun();
+    if(mode==='time'&&elapsed>=180)endRun();
+
+    updateAudio(dt);
+
+    // traffic
+    for(const t of traffic){
+      t.position.z+=t.userData.dir===1?speed*dt*0.16:t.userData.speed*dt*0.48;
+      if(t.position.z>18)t.position.z=-420-Math.random()*40;
+      if(t.position.z<-450)t.position.z=12+Math.random()*25;
+      if(Math.abs(t.position.z-car.position.z)<3.5&&Math.abs(t.position.x-car.position.x)<2.1)speed*=0.96;
+    }
+
+    // scroll world
+    road.position.z=-220+((dist*100)%12);
+    for(const o of scene.children){if(o.userData?.scroll){o.position.z+=speed*dt*0.45;if(o.position.z>25)o.position.z-=480}}
+
+    // snow
+    const p=snowGeo.attributes.position;
+    for(let i=0;i<N;i++){p.array[i*3+1]-=dt*(1.6+speed*0.03);p.array[i*3+2]+=dt*(speed*0.2+3.2);if(p.array[i*3+1]<0)p.array[i*3+1]=25+Math.random()*5;if(p.array[i*3+2]>18)p.array[i*3+2]=-160}
+    p.needsUpdate=true;
+  }
+
+  // Camera: finger-drag rotates freely around the car in chase mode,
+  // and pans the driver's view through 180 degrees total in cockpit mode.
+  if(camMode==='cockpit'){
+    camera.position.set(car.position.x,1.58,car.position.z+0.72);
+    camera.rotation.order='YXZ';
+    camera.rotation.y=-yaw*0.65+cockpitLookYaw;
+    camera.rotation.x=Math.max(-0.38,Math.min(0.32,-0.035+cockpitLookPitch));
+  }else{
+    const horizontal=Math.cos(chasePitch)*chaseDistance;
+    const tgt=new THREE.Vector3(car.position.x,0.92,car.position.z);
+    const desired=new THREE.Vector3(
+      car.position.x+Math.sin(chaseYaw)*horizontal,
+      0.92+Math.sin(chasePitch)*chaseDistance+0.5,
+      car.position.z+Math.cos(chaseYaw)*horizontal
+    );
+    camera.position.lerp(desired,0.18);
+    camera.lookAt(tgt);
+  }
+  renderer.render(scene,camera);
+}
+requestAnimationFrame(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('SW',e));
+setCameraMode('chase');camera.position.set(0,3.2,8.2);camera.lookAt(0,0.9,0);
+</script>
+</body>
+</html>

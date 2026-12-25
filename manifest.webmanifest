@@ -1,0 +1,10 @@
+{
+  "name": "E39 Winter Night Drive",
+  "short_name": "E39 Drive",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#050b12",
+  "theme_color": "#07111b"
+}
